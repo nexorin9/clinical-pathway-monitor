@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # MySQL mock HIS database
+  mock_his:
+    image: mysql:8.0
+    container_name: clinical_pathway_mock_his
+    environment:
+      MYSQL_ROOT_PASSWORD: his_root_password
+      MYSQL_DATABASE: his_database
+      MYSQL_USER: his_user
+      MYSQL_PASSWORD: his_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mock_his_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-phis_root_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - clinical_pathway_network
+
+  # Clinical Pathway Monitor Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinical_pathway_app
+    environment:
+      HIS_DB_HOST: mock_his
+      HIS_DB_PORT: 3306
+      HIS_DB_USER: his_user
+      HIS_DB_PASSWORD: his_password
+      HIS_DB_NAME: his_database
+      HIS_DB_TYPE: mysql
+      POLL_INTERVAL_SECONDS: 30
+      LOG_LEVEL: INFO
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      PATHWAYS_CONFIG_DIR: /app/configs/pathways
+      RULES_CONFIG_DIR: /app/configs/rules
+      ALERT_ENABLED: "true"
+      MOCK_MODE: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      mock_his:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - app_logs:/app/logs
+      - app_data:/app/data
+    networks:
+      - clinical_pathway_network
+    command: >
+      sh -c "python -m src.cli init --force &&
+             uvicorn web_api.main:app --host 0.0.0.0 --port 8000 --reload"
+
+volumes:
+  mock_his_data:
+  app_logs:
+  app_data:
+
+networks:
+  clinical_pathway_network:
+    driver: bridge

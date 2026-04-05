@@ -1,0 +1,161 @@
+# 预警路由规则配置
+# 定义科室、角色和联系方式的映射关系
+
+# 科室配置
+departments:
+  MEDICAL_DEPT:
+    name: "内科"
+    default_role: "质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "wechat"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "CRITICAL"
+      - role: "医务处"
+        level_threshold: "URGENT"
+
+  SURGERY_DEPT:
+    name: "外科"
+    default_role: "质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "wechat"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "CRITICAL"
+      - role: "医务处"
+        level_threshold: "URGENT"
+
+  NURSING_DEPT:
+    name: "护理部"
+    default_role: "护理质控员"
+    contact_channels:
+      - type: "system"
+        priority: 1
+    escalation_roles:
+      - role: "护理部主任"
+        level_threshold: "CRITICAL"
+
+  ICU_DEPT:
+    name: "重症医学科"
+    default_role: "重症质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "sms"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "WARNING"
+      - role: "医务处"
+        level_threshold: "CRITICAL"
+
+  EMERGENCY_DEPT:
+    name: "急诊科"
+    default_role: "急诊质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "sms"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "WARNING"
+      - role: "医务处"
+        level_threshold: "CRITICAL"
+
+  PEDIATRIC_DEPT:
+    name: "儿科"
+    default_role: "儿科质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "wechat"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "CRITICAL"
+
+  OBSTETRICS_DEPT:
+    name: "产科"
+    default_role: "产科质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+      - type: "wechat"
+        priority: 2
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "CRITICAL"
+      - role: "医务处"
+        level_threshold: "URGENT"
+
+  TCM_DEPT:
+    name: "中医科"
+    default_role: "质控医师"
+    contact_channels:
+      - type: "system"
+        priority: 1
+    escalation_roles:
+      - role: "科室主任"
+        level_threshold: "CRITICAL"
+
+# 全局角色配置
+global_roles:
+  质控医师:
+    wechat_group: "质控医师沟通群"
+    mention: "@质控医师"
+  质控护士:
+    wechat_group: "护理质控沟通群"
+    mention: "@质控护士"
+  科室主任:
+    wechat_group: "科室主任沟通群"
+    mention: "@科室主任"
+  医务处:
+    wechat_group: "医务处沟通群"
+    mention: "@医务处"
+  护理部主任:
+    wechat_group: "护理部沟通群"
+    mention: "@护理部主任"
+
+# 预警升级策略
+escalation_policy:
+  # URGENT 级别立即通知所有相关人员
+  URGENT:
+    notify_immediately: true
+    channels:
+      - "system"
+      - "sms"
+      - "wechat"
+    include_higher_roles: true
+
+  # CRITICAL 级别5分钟内通知
+  CRITICAL:
+    notify_immediately: false
+    delay_minutes: 5
+    channels:
+      - "system"
+      - "wechat"
+    include_higher_roles: true
+
+  # WARNING 级别30分钟内通知
+  WARNING:
+    notify_immediately: false
+    delay_minutes: 30
+    channels:
+      - "system"
+    include_higher_roles: false
+
+  # INFO 级别批次通知
+  INFO:
+    notify_immediately: false
+    delay_minutes: 120
+    batch_notify: true
+    channels:
+      - "system"
+    include_higher_roles: false

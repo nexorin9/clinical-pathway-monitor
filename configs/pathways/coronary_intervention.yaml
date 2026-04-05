@@ -1,0 +1,42 @@
+pathway_id: coronary_intervention
+name: 冠状动脉介入手术路径
+disease_code: I21.4
+version: '1.0'
+description: 适用于急性心肌梗死患者的急诊PCI手术
+steps:
+- step_id: C1
+  name: 导管室准备
+  expected_duration_hours: 1
+  required_actions:
+  - 术前谈话
+  - 备皮
+  - 建立静脉通道
+  optional_actions: []
+  max_delay_hours: 2
+- step_id: C2
+  name: 冠状动脉造影
+  expected_duration_hours: 1
+  required_actions:
+  - 造影操作
+  - 狭窄评估
+  optional_actions: []
+  max_delay_hours: 2
+- step_id: C3
+  name: 介入治疗
+  expected_duration_hours: 2
+  required_actions:
+  - 球囊扩张
+  - 支架植入
+  optional_actions:
+  - 旋磨术
+  max_delay_hours: 3
+- step_id: C4
+  name: 术后监护
+  expected_duration_hours: 24
+  required_actions:
+  - 心电监护
+  - 穿刺部位观察
+  - 术后抗凝
+  optional_actions:
+  - 床旁胸片
+  max_delay_hours: 36

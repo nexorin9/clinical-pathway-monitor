@@ -1,0 +1,33 @@
+pathway_id: natural_delivery
+name: 顺产临床路径
+disease_code: O80.0
+version: '1.0'
+description: 适用于足月单胎头位顺产的产妇
+steps:
+- step_id: L1
+  name: 临产观察
+  expected_duration_hours: 8
+  required_actions:
+  - 胎心监护
+  - 宫缩观察
+  - 阴道检查
+  optional_actions:
+  - 人工破膜
+  max_delay_hours: 12
+- step_id: L2
+  name: 会阴侧切与接生
+  expected_duration_hours: 1
+  required_actions:
+  - 会阴侧切
+  - 新生儿处理
+  optional_actions: []
+  max_delay_hours: 2
+- step_id: L3
+  name: 产后观察
+  expected_duration_hours: 2
+  required_actions:
+  - 产后2小时观察
+  - 阴道出血观察
+  optional_actions:
+  - 按摩子宫
+  max_delay_hours: 4

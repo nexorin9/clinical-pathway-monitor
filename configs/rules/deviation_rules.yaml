@@ -1,0 +1,124 @@
+# 临床路径偏离规则配置
+# 定义各种偏离类型的检测规则
+
+rules:
+  # 跳步骤规则
+  - rule_id: "R001"
+    name: "跳步骤检测"
+    deviation_type: "SKIP_STEP"
+    trigger_conditions:
+      - type: "step_sequence"
+        logic: "must_follow"
+        threshold: 1
+        description: "检测到非顺序进入下一步骤"
+    default_level: "CRITICAL"
+    default_dept_codes:
+      - "MEDICAL_DEPT"
+      - "SURGERY_DEPT"
+      - "TCM_DEPT"
+    enabled: true
+    description: "检测病人是否跳过了必需的步骤直接进入下一步"
+    version: "1.0"
+
+  # 延迟规则
+  - rule_id: "R002"
+    name: "步骤延迟检测"
+    deviation_type: "DELAYED"
+    trigger_conditions:
+      - type: "time_exceed"
+        logic: "greater_than"
+        threshold: 1.5
+        description: "步骤执行时间超过 max_delay_hours（默认1.5倍预期时间）"
+    default_level: "WARNING"
+    default_dept_codes:
+      - "MEDICAL_DEPT"
+      - "PEDIATRIC_DEPT"
+      - "SURGERY_DEPT"
+    enabled: true
+    description: "检测步骤执行是否超过最大允许时间"
+    version: "1.0"
+
+  # 漏做规则
+  - rule_id: "R003"
+    name: "必需操作漏做检测"
+    deviation_type: "MISSING_ACTION"
+    trigger_conditions:
+      - type: "required_action"
+        logic: "must_execute"
+        threshold: 1
+        description: "必需操作未在规定时间内完成"
+    default_level: "CRITICAL"
+    default_dept_codes:
+      - "MEDICAL_DEPT"
+      - "NURSING_DEPT"
+      - "ICU_DEPT"
+    enabled: true
+    description: "检测是否漏做了路径要求的必需操作"
+    version: "1.0"
+
+  # 多做规则
+  - rule_id: "R004"
+    name: "额外操作检测"
+    deviation_type: "EXTRA_ACTION"
+    trigger_conditions:
+      - type: "action_not_in_pathway"
+        logic: "forbidden"
+        threshold: 1
+        description: "执行了路径定义中未包含的操作"
+    default_level: "INFO"
+    default_dept_codes:
+      - "MEDICAL_DEPT"
+      - "SURGERY_DEPT"
+    enabled: true
+    description: "检测是否执行了路径定义外的额外操作"
+    version: "1.0"
+
+  # 顺序错误规则
+  - rule_id: "R005"
+    name: "步骤顺序错误检测"
+    deviation_type: "WRONG_SEQUENCE"
+    trigger_conditions:
+      - type: "step_order"
+        logic: "must_match"
+        threshold: 1
+        description: "步骤执行顺序与路径定义不符"
+    default_level: "WARNING"
+    default_dept_codes:
+      - "SURGERY_DEPT"
+      - "OBSTETRICS_DEPT"
+      - "ICU_DEPT"
+    enabled: true
+    description: "检测步骤执行顺序是否与路径定义一致"
+    version: "1.0"
+
+  # 急诊科室专用延迟规则（更严格的时限要求）
+  - rule_id: "R006"
+    name: "急诊步骤延迟检测"
+    deviation_type: "DELAYED"
+    trigger_conditions:
+      - type: "time_exceed"
+        logic: "greater_than"
+        threshold: 1.2
+        description: "急诊步骤执行时间超过 max_delay_hours 的1.2倍"
+    default_level: "CRITICAL"
+    default_dept_codes:
+      - "EMERGENCY_DEPT"
+    enabled: true
+    description: "急诊科专用，更严格的延迟检测规则"
+    version: "1.0"
+
+  # 产科专用规则
+  - rule_id: "R007"
+    name: "产科步骤顺序检测"
+    deviation_type: "WRONG_SEQUENCE"
+    trigger_conditions:
+      - type: "step_order"
+        logic: "must_match"
+        threshold: 1
+        description: "产科步骤执行顺序必须严格遵守"
+    default_level: "CRITICAL"
+    default_dept_codes:
+      - "OBSTETRICS_DEPT"
+    enabled: true
+    description: "产科专用顺序检测规则"
+    version: "1.0"

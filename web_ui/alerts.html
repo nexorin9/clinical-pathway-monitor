@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>临床路径预警监控 - 预警历史</title>
+    <link rel="stylesheet" href="css/alerts.css">
+</head>
+<body>
+    <header class="alerts-page-header">
+        <div class="header-content">
+            <div class="header-title">
+                <h1>临床路径预警监控</h1>
+                <span class="subtitle">预警历史查询</span>
+            </div>
+            <nav class="header-nav">
+                <a href="index.html">实时预警</a>
+                <a href="pathway_view.html">路径详情</a>
+                <a href="alerts.html" class="active">预警历史</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="alerts-page-main">
+        <!-- Filter Section -->
+        <section class="filter-section">
+            <div class="filter-header">
+                <h3>
+                    <span>🔍</span>
+                    筛选条件
+                </h3>
+                <button class="filter-toggle" id="filterToggle" title="收起/展开筛选">▼</button>
+            </div>
+            <form class="filter-form" id="filterForm">
+                <div class="filter-group">
+                    <label for="fromDate">开始日期</label>
+                    <input type="date" id="fromDate" name="from_date">
+                </div>
+                <div class="filter-group">
+                    <label for="toDate">结束日期</label>
+                    <input type="date" id="toDate" name="to_date">
+                </div>
+                <div class="filter-group">
+                    <label for="alertLevel">预警级别</label>
+                    <select id="alertLevel" name="level">
+                        <option value="">全部级别</option>
+                        <option value="URGENT">紧急</option>
+                        <option value="CRITICAL">严重</option>
+                        <option value="WARNING">警告</option>
+                        <option value="INFO">提示</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="deviationType">偏离类型</label>
+                    <select id="deviationType" name="deviation_type">
+                        <option value="">全部类型</option>
+                        <option value="DELAYED">延迟</option>
+                        <option value="SKIP_STEP">跳步骤</option>
+                        <option value="MISSING_ACTION">漏做</option>
+                        <option value="EXTRA_ACTION">多做</option>
+                        <option value="WRONG_SEQUENCE">顺序错误</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="deptCode">科室</label>
+                    <select id="deptCode" name="dept_code">
+                        <option value="">全科室</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="pathwayId">临床路径</label>
+                    <select id="pathwayId" name="pathway_id">
+                        <option value="">全路径</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary" id="searchBtn">
+                        <span>🔍</span> 查询
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="resetBtn">
+                        <span>↺</span> 重置
+                    </button>
+                    <button type="button" class="btn btn-export" id="exportBtn">
+                        <span>📥</span> 导出 CSV
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Results Info -->
+        <div class="results-info">
+            <span class="results-count" id="resultsCount">共 0 条预警</span>
+        </div>
+
+        <!-- Alerts Table -->
+        <section class="alerts-table-container">
+            <div id="tableContent">
+                <!-- Loading State -->
+                <div class="loading-state" id="loadingState">
+                    <div class="loading-spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pagination -->
+        <div class="pagination-container" id="paginationContainer" style="display: none;">
+            <div class="pagination-info" id="paginationInfo">
+                第 1 页，共 1 页
+            </div>
+            <div class="pagination-controls" id="paginationControls">
+                <!-- Pagination buttons will be inserted here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Alert Detail Modal -->
+    <div class="modal-overlay" id="alertModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>预警详情</h3>
+                <button class="modal-close" id="modalClose">×</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Modal content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api_client.js"></script>
+    <script src="js/alerts_filter.js"></script>
+    <script src="js/alerts_table.js"></script>
+    <script src="js/alerts_pagination.js"></script>
+    <script src="js/alerts_export.js"></script>
+    <script>
+        // Page initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize filter options (load depts and pathways)
+            AlertsFilter.loadFilterOptions();
+
+            // Initialize table renderer
+            AlertsTable.init({
+                tableContainer: document.getElementById('tableContent'),
+                loadingState: document.getElementById('loadingState'),
+            });
+
+            // Initialize pagination
+            Pagination.init({
+                container: document.getElementById('paginationContainer'),
+                infoEl: document.getElementById('paginationInfo'),
+                controlsEl: document.getElementById('paginationControls'),
+                onPageChange: function(page) {
+                    AlertsFilter.setPage(page);
+                    loadAlerts();
+                }
+            });
+
+            // Initialize export
+            AlertsExport.init({
+                exportBtn: document.getElementById('exportBtn'),
+                getFilters: function() {
+                    return AlertsFilter.getFilters();
+                }
+            });
+
+            // Filter form handlers
+            const filterForm = document.getElementById('filterForm');
+            filterForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                AlertsFilter.setPage(1);
+                loadAlerts();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                filterForm.reset();
+                AlertsFilter.reset();
+                AlertsFilter.setPage(1);
+                loadAlerts();
+            });
+
+            // Filter toggle
+            const filterToggle = document.getElementById('filterToggle');
+            const filterFormEl = document.querySelector('.filter-form');
+            filterToggle.addEventListener('click', function() {
+                filterFormEl.classList.toggle('collapsed');
+                filterToggle.classList.toggle('collapsed');
+            });
+
+            // Modal close
+            document.getElementById('modalClose').addEventListener('click', function() {
+                document.getElementById('alertModal').classList.remove('active');
+            });
+
+            document.getElementById('alertModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+
+            // Load initial data
+            loadAlerts();
+        });
+
+        // Load alerts from API
+        function loadAlerts() {
+            const filters = AlertsFilter.getFilters();
+            const page = filters.page || 1;
+            const pageSize = 20;
+
+            AlertsTable.showLoading();
+
+            ApiClient.fetchAlerts(filters)
+                .then(function(result) {
+                    const total = result.total || 0;
+                    const totalPages = result.total_pages || 1;
+                    const alerts = result.alerts || [];
+
+                    // Update results count
+                    document.getElementById('resultsCount').textContent =
+                        `共 ${total} 条预警（第 ${page} / ${totalPages} 页）`;
+
+                    // Render table
+                    AlertsTable.render(alerts, {
+                        onViewDetail: showAlertDetail
+                    });
+
+                    // Update pagination
+                    Pagination.render({
+                        currentPage: page,
+                        totalPages: totalPages,
+                        total: total
+                    });
+                })
+                .catch(function(error) {
+                    console.error('加载预警失败:', error);
+                    AlertsTable.showError('加载预警失败: ' + error.message);
+                });
+        }
+
+        // Show alert detail modal
+        function showAlertDetail(alert) {
+            const modal = document.getElementById('alertModal');
+            const modalBody = document.getElementById('modalBody');
+
+            const levelClass = alert.alert_level ? alert.alert_level.toLowerCase() : '';
+            const levelBadge = `<span class="alert-level-badge ${levelClass}">${alert.alert_level_cn || alert.alert_level}</span>`;
+
+            modalBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">预警级别</span>
+                        <span class="detail-value">${levelBadge}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">偏离类型</span>
+                        <span class="detail-value deviation-type-cell">${alert.deviation_type_cn || alert.deviation_type}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">病人姓名</span>
+                        <span class="detail-value patient-cell">${alert.patient_name || alert.patient_id}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">科室</span>
+                        <span class="detail-value dept-cell">${alert.dept_name || alert.dept_code || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">临床路径</span>
+                        <span class="detail-value">${alert.pathway_name || alert.pathway_id || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">偏离分数</span>
+                        <span class="detail-value spc-score-cell ${getScoreClass(alert.spc_score)}">${alert.spc_score}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">发生时间</span>
+                        <span class="detail-value time-cell">${formatDateTime(alert.detected_at)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">步骤ID</span>
+                        <span class="detail-value">${alert.step_id || '-'}</span>
+                    </div>
+                    <div class="detail-item full-width">
+                        <span class="detail-label">预警描述</span>
+                        <div class="detail-description">${alert.description || '无'}</div>
+                    </div>
+                    <div class="detail-item full-width">
+                        <span class="detail-label">建议操作</span>
+                        <div class="detail-suggestion">${alert.suggested_action || '无'}</div>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.add('active');
+        }
+
+        function getScoreClass(score) {
+            if (score >= 70) return 'high';
+            if (score >= 40) return 'medium';
+            return 'low';
+        }
+
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+    </script>
+</body>
+</html>

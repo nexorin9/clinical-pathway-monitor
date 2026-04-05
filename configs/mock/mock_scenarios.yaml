@@ -1,0 +1,274 @@
+# 模拟数据场景配置
+# 用于生成模拟 HIS 事件数据，支持无真实 HIS 环境时的演示和测试
+
+scenarios:
+  # 场景1：正常路径执行
+  # 所有步骤按时完成，无偏离
+  - scenario_id: "normal_execution"
+    name: "正常路径执行"
+    description: "病人按临床路径定义正常执行，所有步骤按时完成"
+    pathway_id: "acute_appendicitis"
+    deviation_type: null  # 无偏离
+    patient_count: 3
+    events_per_patient: 15
+    steps_override:
+      - step_index: 0
+        expected_delay_hours: 0  # 无延迟
+      - step_index: 1
+        expected_delay_hours: 0
+      - step_index: 2
+        expected_delay_hours: 0
+      - step_index: 3
+        expected_delay_hours: 0
+      - step_index: 4
+        expected_delay_hours: 0
+
+  # 场景2：步骤延迟偏离
+  # 病人在某些步骤超时，但最终完成
+  - scenario_id: "delayed_execution"
+    name: "步骤延迟偏离"
+    description: "病人在检查或手术步骤出现延迟，超出 max_delay_hours 但最终完成"
+    pathway_id: "acute_appendicitis"
+    deviation_type: "DELAYED"
+    patient_count: 3
+    events_per_patient: 12
+    steps_override:
+      - step_index: 1
+        expected_delay_hours: 8  # 延迟8小时（超出 max_delay_hours）
+      - step_index: 3
+        expected_delay_hours: 12  # 术后恢复延迟12小时
+
+  # 场景3：跳步骤偏离
+  # 病人跳过了某些必需步骤
+  - scenario_id: "skipped_step"
+    name: "跳步骤偏离"
+    description: "病人跳过了术前检查步骤，直接进入手术"
+    pathway_id: "acute_appendicitis"
+    deviation_type: "SKIP_STEP"
+    patient_count: 2
+    events_per_patient: 10
+    skip_steps:
+      - step_index: 2  # 跳过术前检查
+    steps_override:
+      - step_index: 2
+        expected_delay_hours: 0
+
+  # 场景4：漏做必需操作偏离
+  # 病人在某步骤漏做了必需的检查
+  - scenario_id: "missing_action"
+    name: "漏做必需操作"
+    description: "病人在手术前漏做了血常规检查"
+    pathway_id: "acute_appendicitis"
+    deviation_type: "MISSING_ACTION"
+    patient_count: 2
+    events_per_patient: 11
+    missing_actions:
+      - step_index: 2
+        action: "血常规"
+
+  # 场景5：混合偏离
+  # 包含延迟、跳步骤等多种偏离类型
+  - scenario_id: "mixed_deviation"
+    name: "混合偏离"
+    description: "同一病人经历延迟、跳步骤等多种偏离"
+    pathway_id: "acute_appendicitis"
+    deviation_type: "MIXED"
+    patient_count: 2
+    events_per_patient: 13
+    skip_steps:
+      - step_index: 1
+    steps_override:
+      - step_index: 2
+        expected_delay_hours: 6
+    missing_actions:
+      - step_index: 3
+        action: "术后抗感染治疗"
+
+
+# 路径定义（简化版，用于模拟数据生成）
+# 实际使用时从 configs/pathways/*.yaml 加载完整定义
+pathways:
+  acute_appendicitis:
+    pathway_id: "acute_appendicitis"
+    name: "急性阑尾炎临床路径"
+    disease_code: "K35.9"
+    version: "1.0"
+    steps:
+      - step_id: "S1"
+        name: "入院诊断与评估"
+        expected_duration_hours: 4
+        required_actions:
+          - "病史采集"
+          - "体格检查"
+          - "血常规"
+          - "尿常规"
+          - "腹部立位平片"
+        optional_actions:
+          - "腹部CT"
+        max_delay_hours: 6
+      - step_id: "S2"
+        name: "抗感染治疗"
+        expected_duration_hours: 6
+        required_actions:
+          - "抗生素治疗"
+          - "补液支持"
+        optional_actions:
+          - "疼痛评估"
+        max_delay_hours: 8
+      - step_id: "S3"
+        name: "术前检查"
+        expected_duration_hours: 4
+        required_actions:
+          - "凝血功能"
+          - "血型鉴定"
+          - "交叉配血"
+          - "心电图"
+        optional_actions:
+          - "腹部彩超"
+        max_delay_hours: 6
+      - step_id: "S4"
+        name: "腹腔镜阑尾切除术"
+        expected_duration_hours: 2
+        required_actions:
+          - "手术操作"
+          - "麻醉"
+        optional_actions: []
+        max_delay_hours: 3
+      - step_id: "S5"
+        name: "术后恢复与出院评估"
+        expected_duration_hours: 48
+        required_actions:
+          - "术后抗感染治疗"
+          - "切口观察"
+          - "下地活动"
+          - "出院指导"
+        optional_actions:
+          - "术后复查血常规"
+        max_delay_hours: 72
+
+  natural_delivery:
+    pathway_id: "natural_delivery"
+    name: "顺产临床路径"
+    disease_code: "O80.0"
+    version: "1.0"
+    steps:
+      - step_id: "L1"
+        name: "临产观察"
+        expected_duration_hours: 8
+        required_actions:
+          - "胎心监护"
+          - "宫缩观察"
+          - "阴道检查"
+        optional_actions:
+          - "人工破膜"
+        max_delay_hours: 12
+      - step_id: "L2"
+        name: "会阴侧切与接生"
+        expected_duration_hours: 1
+        required_actions:
+          - "会阴侧切"
+          - "新生儿处理"
+        optional_actions: []
+        max_delay_hours: 2
+      - step_id: "L3"
+        name: "产后观察"
+        expected_duration_hours: 2
+        required_actions:
+          - "产后2小时观察"
+          - "阴道出血观察"
+        optional_actions:
+          - "按摩子宫"
+        max_delay_hours: 4
+
+  coronary_intervention:
+    pathway_id: "coronary_intervention"
+    name: "冠状动脉介入手术路径"
+    disease_code: "I21.4"
+    version: "1.0"
+    steps:
+      - step_id: "C1"
+        name: "导管室准备"
+        expected_duration_hours: 1
+        required_actions:
+          - "术前谈话"
+          - "备皮"
+          - "建立静脉通道"
+        optional_actions: []
+        max_delay_hours: 2
+      - step_id: "C2"
+        name: "冠状动脉造影"
+        expected_duration_hours: 1
+        required_actions:
+          - "造影操作"
+          - "狭窄评估"
+        optional_actions: []
+        max_delay_hours: 2
+      - step_id: "C3"
+        name: "介入治疗"
+        expected_duration_hours: 2
+        required_actions:
+          - "球囊扩张"
+          - "支架植入"
+        optional_actions:
+          - "旋磨术"
+        max_delay_hours: 3
+      - step_id: "C4"
+        name: "术后监护"
+        expected_duration_hours: 24
+        required_actions:
+          - "心电监护"
+          - "穿刺部位观察"
+          - "术后抗凝"
+        optional_actions:
+          - "床旁胸片"
+        max_delay_hours: 36
+
+
+# 常用事件类型映射
+event_type_mapping:
+  ORDER_PLACED:
+    description: "医嘱下达"
+    typical_actions:
+      - "血常规检验"
+      - "腹部CT检查"
+      - "抗生素（注射用头孢呋辛）"
+      - "补液治疗"
+      - "凝血功能检验"
+      - "心电图检查"
+  ORDER_EXECUTED:
+    description: "医嘱执行"
+    typical_actions:
+      - "血常规采集"
+      - "CT扫描完成"
+      - "抗生素输液"
+      - "补液输注"
+  LAB_COMPLETED:
+    description: "检验完成"
+    typical_actions:
+      - "血常规结果"
+      - "凝血功能结果"
+      - "生化检验结果"
+  EXAM_COMPLETED:
+    description: "检查完成"
+    typical_actions:
+      - "腹部CT报告"
+      - "心电图报告"
+      - "腹部立位平片报告"
+  STEP_ENTER:
+    description: "进入步骤"
+    typical_actions: []
+  STEP_EXIT:
+    description: "退出步骤"
+    typical_actions: []
+  MEDICATION_GIVEN:
+    description: "给药"
+    typical_actions:
+      - "抗生素给药"
+      - "镇痛药给药"
+      - "补液"
+  VITAL_RECORDED:
+    description: "生命体征记录"
+    typical_actions:
+      - "体温记录"
+      - "血压记录"
+      - "脉搏记录"

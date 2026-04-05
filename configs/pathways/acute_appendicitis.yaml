@@ -1,0 +1,57 @@
+pathway_id: acute_appendicitis
+name: 急性阑尾炎临床路径
+disease_code: K35.9
+version: '1.0'
+description: 适用于急性阑尾炎诊断患者的腹腔镜手术治疗
+steps:
+- step_id: S1
+  name: 入院诊断与评估
+  expected_duration_hours: 4
+  required_actions:
+  - 病史采集
+  - 体格检查
+  - 血常规
+  - 尿常规
+  - 腹部立位平片
+  optional_actions:
+  - 腹部CT
+  max_delay_hours: 6
+- step_id: S2
+  name: 抗感染治疗
+  expected_duration_hours: 6
+  required_actions:
+  - 抗生素治疗
+  - 补液支持
+  optional_actions:
+  - 疼痛评估
+  max_delay_hours: 8
+- step_id: S3
+  name: 术前检查
+  expected_duration_hours: 4
+  required_actions:
+  - 凝血功能
+  - 血型鉴定
+  - 交叉配血
+  - 心电图
+  optional_actions:
+  - 腹部彩超
+  max_delay_hours: 6
+- step_id: S4
+  name: 腹腔镜阑尾切除术
+  expected_duration_hours: 2
+  required_actions:
+  - 手术操作
+  - 麻醉
+  optional_actions: []
+  max_delay_hours: 3
+- step_id: S5
+  name: 术后恢复与出院评估
+  expected_duration_hours: 48
+  required_actions:
+  - 术后抗感染治疗
+  - 切口观察
+  - 下地活动
+  - 出院指导
+  optional_actions:
+  - 术后复查血常规
+  max_delay_hours: 72
